@@ -58,6 +58,8 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
   }
 
   // Above the board when it shows, otherwise on its own row above the players.
+  // Solo, it always sits on top of the one player's panel, at its width.
+  const visitAbovePlayers = !boardShown || solo;
   const visitBar = (
     <div className="visit card">
       <div className="slots">
@@ -145,7 +147,7 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
 
       <div className={`match-body${boardShown ? "" : " no-board"}${solo ? " solo" : ""}`}>
         <div className="match-main">
-          {!boardShown && visitBar}
+          {visitAbovePlayers && visitBar}
           <div className="panels" style={{ "--cols": columns(match.players.length, boardShown) } as CSSProperties}>
             {match.players.map((id) => (
               <PlayerPanel key={id} name={name(id)} color={color(id)} view={def.panel(runs[id], match.playerSettings[id])} active={!match.ended && id === thrower} done={runs[id].done} />
@@ -155,7 +157,7 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
 
         {boardShown && (
           <div className="board-col">
-            {visitBar}
+            {!visitAbovePlayers && visitBar}
             <Dartboard
               highlight={match.ended ? null : def.target(match.visitStart)}
               heat={heat}

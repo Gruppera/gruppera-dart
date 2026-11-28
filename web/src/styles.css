@@ -709,8 +709,18 @@ button {
   text-overflow: ellipsis;
 }
 
+.panel-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+}
+
+.panel-main {
+  min-width: 0;
+}
+
 .badge {
-  margin-left: auto;
+  align-self: start;
   margin-right: 26px;
   display: flex;
   align-items: baseline;
@@ -853,13 +863,35 @@ button {
 
 /* Solo games: one big panel beside the board. */
 
+/* Solo, the visit and the panel share a column only as wide as their content; the board takes the rest. */
+.match-body.solo {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
 .match-body.solo .panels {
   grid-template-columns: minmax(0, 1fr);
 }
 
+.match-body.solo .board-col {
+  width: auto;
+  align-items: center;
+}
+
+.match-body.solo .board-col svg {
+  height: 100%;
+}
+
 /* Solo, the number to aim at is the thing to look at. */
+/* Solo, the number to aim at is the thing to look at: as tall as the name and figures beside it. */
 .match-body.solo .badge {
-  padding: 4px 16px;
+  align-self: stretch;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 1.5em;
+  padding: 6px 16px;
+  font-size: clamp(56px, 15cqh, 140px);
 }
 
 .match-body.solo .badge span {
@@ -867,8 +899,8 @@ button {
 }
 
 .match-body.solo .badge b {
-  font-size: clamp(48px, 12cqh, 110px);
-  line-height: 1;
+  font-size: 1em;
+  line-height: 0.9;
 }
 
 /* Twenty visits have to fit beside the board on a tablet. */

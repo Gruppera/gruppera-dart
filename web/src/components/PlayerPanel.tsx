@@ -38,8 +38,30 @@ export function PlayerPanel({ name, color, view, active, done }: { name: string;
   const first = (view.logSkipped ?? 0) + filled.length - shown.length + 1;
   return (
     <section className={`panel${active ? " active" : ""}${done ? " done" : ""}`} style={{ "--player": color } as CSSProperties}>
-      <div className="panel-head">
-        <span className="panel-name">{name}</span>
+      {/* The badge sits beside everything above the log, so it can be as tall as all of it. */}
+      <div className="panel-top">
+        <div className="panel-main">
+          <div className="panel-head">
+            <span className="panel-name">{name}</span>
+          </div>
+          {view.headline !== undefined && (
+            // The length sets the size, so a long figure in a narrow panel shrinks to fit instead of overflowing.
+            <div className="panel-headline" style={{ "--chars": Math.max(2, view.headline.length) } as CSSProperties}>
+              {view.headline}
+            </div>
+          )}
+          {view.caption && <div className="panel-caption">{view.caption}</div>}
+          {view.figures && (
+            <div className="figures">
+              {view.figures.map((f) => (
+                <div key={f.label}>
+                  <span>{f.label}</span>
+                  <b>{f.value}</b>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
         {view.badge && (
           <span className="badge">
             <span>{view.badge.label}</span>
@@ -47,23 +69,6 @@ export function PlayerPanel({ name, color, view, active, done }: { name: string;
           </span>
         )}
       </div>
-      {view.headline !== undefined && (
-        // The length sets the size, so a long figure in a narrow panel shrinks to fit instead of overflowing.
-        <div className="panel-headline" style={{ "--chars": Math.max(2, view.headline.length) } as CSSProperties}>
-          {view.headline}
-        </div>
-      )}
-      {view.caption && <div className="panel-caption">{view.caption}</div>}
-      {view.figures && (
-        <div className="figures">
-          {view.figures.map((f) => (
-            <div key={f.label}>
-              <span>{f.label}</span>
-              <b>{f.value}</b>
-            </div>
-          ))}
-        </div>
-      )}
       {view.marks && (
         <div className="marks">
           {view.marks.map((m) => (
