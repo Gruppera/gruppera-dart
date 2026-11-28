@@ -108,6 +108,7 @@ export const atc: GameDefinition<AtcSettings, AtcState, number[]> = {
   setup: (s) => sequence(s.order),
   start: (_s, order) => ({ order, index: 0, hits: 0, misses: 0 }),
   adapt: (state) => state,
+  settle: (state) => state,
   play,
   panel(run, s) {
     const throws = run.visits.flat();

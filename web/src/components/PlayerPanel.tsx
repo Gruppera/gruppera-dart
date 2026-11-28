@@ -1,10 +1,41 @@
 import type { PanelView } from "@core/games/types";
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 const MARK = ["", "/", "✕", "Ⓧ"];
 
+/**
+ * How many log rows fit in the space the panel leaves for them. The newest
+ * visits always show; the oldest drop off the top once there's no room.
+ */
+function useRowsThatFit(count: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Everything until a row exists to measure.
+  const [fit, setFit] = useState(Number.POSITIVE_INFINITY);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      // Unrounded heights: rows are fractional pixels tall, and rounding down lets one too many in.
+      const row = el.querySelector<HTMLElement>(".log-row");
+      const height = row?.getBoundingClientRect().height ?? 0;
+      if (height > 0) setFit(Math.max(1, Math.floor((el.getBoundingClientRect().height + 0.5) / height)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    // Rows change height when the webfonts arrive.
+    void document.fonts.ready.then(measure);
+    return () => observer.disconnect();
+  }, [count]);
+  return { ref, fit };
+}
+
 export function PlayerPanel({ name, color, view, active, done }: { name: string; color: string; view: PanelView; active: boolean; done: boolean }) {
-  const first = (view.logSkipped ?? 0) + 1;
+  // Blank lines pad a log to a fixed length; filled ones are what's shown, newest kept.
+  const filled = (view.log ?? []).filter((line) => line.value !== "" || (line.darts?.length ?? 0) > 0);
+  const { ref: logRef, fit } = useRowsThatFit(filled.length);
+  const shown = filled.slice(-fit);
+  const first = (view.logSkipped ?? 0) + filled.length - shown.length + 1;
   return (
     <section className={`panel${active ? " active" : ""}${done ? " done" : ""}`} style={{ "--player": color } as CSSProperties}>
       <div className="panel-head">
@@ -44,9 +75,9 @@ export function PlayerPanel({ name, color, view, active, done }: { name: string;
         </div>
       )}
       {view.log && (
-        <div className="log">
-          {view.log.map((line, i) => (
-            <div key={i} className={`log-row${line.value === "" && !line.darts?.length ? " blank" : ""}`}>
+        <div className="log" ref={logRef}>
+          {shown.map((line, i) => (
+            <div key={first + i} className="log-row">
               <span className="idx">{line.label ?? first + i}</span>
               {line.darts ? (
                 <span className="darts">

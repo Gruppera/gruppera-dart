@@ -59,6 +59,7 @@ export const bobs27: GameDefinition<Bobs27Settings, Bobs27State, undefined> = {
   setup: () => undefined,
   start: () => ({ round: 0, score: 27 }),
   adapt: (state) => state,
+  settle: (state) => state,
   play,
   rank(runs) {
     const ranked = Object.entries(runs).sort(([, a], [, b]) => b.state.score - a.state.score);

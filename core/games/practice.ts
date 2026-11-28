@@ -17,7 +17,8 @@ export interface PracticeState {
   seed: number;
 }
 
-const LOG_LINES = 20;
+// More than any screen shows: the panel keeps the newest that fit its height.
+const LOG_LINES = 60;
 // A miss entered by hand has no position; count it as the width of the board.
 const UNPLACED_MISS_MM = 340;
 
@@ -55,10 +56,9 @@ function play(start: PracticeState, darts: Segment[], s: PracticeSettings): Visi
     value: points(seg),
     hit: state.target === null ? !isMiss(seg) : seg.number === state.target && !isBull(seg) && !isMiss(seg),
   }));
-  const over = darts.length >= 3;
-  // A finished visit draws the next number, so the board shows it while the darts come out.
-  const next = over && state.target !== null ? nextTarget(state.seed, state.target) : state;
-  return { throws, state: next, over, advanced: over && state.target !== null };
+  // The next number is drawn in `settle`, once the darts are out, so it
+  // changes together with the caller announcing it.
+  return { throws, state, over: darts.length >= 3 };
 }
 
 function stats(run: Run<PracticeState>) {
@@ -97,6 +97,7 @@ export const practice: GameDefinition<PracticeSettings, PracticeState, undefined
   setup: () => undefined,
   start: (s) => adapt({ target: null, seed: Math.floor(Math.random() * 2 ** 32) }, s),
   adapt,
+  settle: (state) => (state.target === null ? state : nextTarget(state.seed, state.target)),
   play,
   panel(run, s) {
     const random = s.variant === "random";

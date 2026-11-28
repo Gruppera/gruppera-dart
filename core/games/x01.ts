@@ -82,6 +82,7 @@ export const x01: GameDefinition<X01Settings, X01State, undefined> = {
   setup: () => undefined,
   start: (s) => ({ left: s.start }),
   adapt: (state) => state,
+  settle: (state) => state,
   play,
   panel(run, settings) {
     const darts = run.visits.flat().length;

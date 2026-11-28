@@ -64,6 +64,7 @@ export const gotcha: GameDefinition<GotchaSettings, GotchaState, undefined> = {
   setup: () => undefined,
   start: () => ({ score: 0, visits: 0 }),
   adapt: (state) => state,
+  settle: (state) => state,
   play,
   afterVisit(runs, playerId) {
     const mine = runs[playerId].state.score;

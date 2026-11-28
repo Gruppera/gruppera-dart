@@ -103,6 +103,12 @@ export interface GameDefinition<S = any, P = any, C = any> {
   /** A player's state brought in line with settings changed mid-play, or saved under other settings. */
   adapt(state: P, settings: S): P;
   /**
+   * A player's state once a visit is over and committed (the darts are out
+   * of the board), for changes that should only show then, e.g. drawing the
+   * next number to aim at. Most games return the state as it is.
+   */
+  settle(state: P, settings: S): P;
+  /**
    * Replays a visit from its start. Always from scratch over every dart so
    * far, which is what makes editing or removing any dart of the visit free.
    * `others` is every other player's state, for games where they matter.

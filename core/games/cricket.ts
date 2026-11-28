@@ -82,6 +82,7 @@ export const cricket: GameDefinition<CricketSettings, CricketState, undefined> =
   setup: () => undefined,
   start: () => ({ marks: Object.fromEntries(TARGETS.map((t) => [t, 0])), score: 0 }),
   adapt: (state) => state,
+  settle: (state) => state,
   play,
   panel(run, settings) {
     const throws = run.visits.flat();

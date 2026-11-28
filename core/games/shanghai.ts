@@ -55,6 +55,7 @@ export const shanghai: GameDefinition<ShanghaiSettings, ShanghaiState, undefined
   setup: () => undefined,
   start: () => ({ round: 1, score: 0 }),
   adapt: (state) => state,
+  settle: (state) => state,
   play,
   rank(runs) {
     const ranked = Object.entries(runs).sort(([, a], [, b]) => b.state.score - a.state.score);

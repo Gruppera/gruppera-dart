@@ -804,6 +804,8 @@ button {
 }
 
 .log {
+  flex: 1;
+  overflow: hidden;
   margin-top: 8px;
   display: flex;
   flex-direction: column;
@@ -849,14 +851,24 @@ button {
   text-align: right;
 }
 
-.log-row.blank {
-  visibility: hidden;
-}
-
 /* Solo games: one big panel beside the board. */
 
 .match-body.solo .panels {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* Solo, the number to aim at is the thing to look at. */
+.match-body.solo .badge {
+  padding: 4px 16px;
+}
+
+.match-body.solo .badge span {
+  font-size: 14px;
+}
+
+.match-body.solo .badge b {
+  font-size: clamp(48px, 12cqh, 110px);
+  line-height: 1;
 }
 
 /* Twenty visits have to fit beside the board on a tablet. */
@@ -1460,9 +1472,6 @@ button {
     max-height: 60vh;
   }
 
-  .log-row.blank {
-    display: none;
-  }
 
   /* Stacked: everything takes its natural height and the page scrolls. */
   .match {

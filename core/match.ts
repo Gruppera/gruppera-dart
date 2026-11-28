@@ -433,7 +433,7 @@ function commitVisit(match: Match): { match: Match; result: VisitResult<unknown>
   const run = match.runs[id];
   let runs: Record<string, Run<unknown>> = {
     ...match.runs,
-    [id]: { visits: [...run.visits, result.throws], state: result.state, done: !!result.done },
+    [id]: { visits: [...run.visits, result.throws], state: def.settle(result.state, match.playerSettings[id]), done: !!result.done },
   };
   if (def.afterVisit) runs = def.afterVisit(runs, id, match.playerSettings[id], match.ctx);
   const past = [...match.past, snapshot].slice(-UNDO_DEPTH);
