@@ -16,7 +16,12 @@ export function PlayerPanel({ name, color, view, active, done }: { name: string;
           </span>
         )}
       </div>
-      {view.headline !== undefined && <div className="panel-headline">{view.headline}</div>}
+      {view.headline !== undefined && (
+        // The length sets the size, so a long figure in a narrow panel shrinks to fit instead of overflowing.
+        <div className="panel-headline" style={{ "--chars": Math.max(2, view.headline.length) } as CSSProperties}>
+          {view.headline}
+        </div>
+      )}
       {view.caption && <div className="panel-caption">{view.caption}</div>}
       {view.figures && (
         <div className="figures">

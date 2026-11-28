@@ -2,6 +2,7 @@ import { dartLabel, type Segment } from "@core/board";
 import type { GameDefinition } from "@core/games/types";
 import { currentPlayer, definition, liveRuns, replayVisit, throwsOf, type Match } from "@core/match";
 import { useState, type CSSProperties } from "react";
+import { api } from "../api";
 import { setPref, usePrefs } from "../prefs";
 import { navigate } from "../router";
 import { useStore } from "../store";
@@ -9,7 +10,7 @@ import type { Player } from "../types";
 import { Dartboard } from "./Dartboard";
 import { DartPicker } from "./DartPicker";
 import { HeatmapViewer } from "./HeatmapViewer";
-import { CloseIcon, HeatIcon, KeypadIcon, MuteIcon, NextIcon, ResetIcon, SoundIcon, UndoIcon } from "./icons";
+import { CloseIcon, HeatIcon, MuteIcon, NextIcon, ResetIcon, SoundIcon, UndoIcon } from "./icons";
 import { Confirm, Overlay } from "./Modal";
 import { PlayerPanel } from "./PlayerPanel";
 
@@ -42,10 +43,56 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
   const hasDarts = match.players.some((p) => match.runs[p].visits.length > 0) || match.darts.length > 0;
   const board = snapshot?.state.board;
 
+  const [resetting, setResetting] = useState(false);
+  function resetBoard() {
+    setResetting(true);
+    api
+      .boardCommand("reset")
+      .catch(() => undefined)
+      .finally(() => setResetting(false));
+  }
+
   function exit() {
     send({ type: "match/exit" });
     navigate(def.persistent ? "setup" : "home");
   }
+
+  // Above the board when it shows, otherwise on its own row above the players.
+  const visitBar = (
+    <div className="visit card">
+      <div className="slots">
+        {[0, 1, 2].map((i) => {
+          const dart = match.darts[i];
+          if (dart) {
+            return (
+              <button key={i} className={`slot filled${visit.throws[i]?.hit ? " counted" : ""}`} onClick={() => !match.ended && setPicking({ index: i })} aria-label={`Change dart ${i + 1}`}>
+                {dartLabel(dart)}
+              </button>
+            );
+          }
+          const next = i === match.darts.length && canThrow;
+          return (
+            <button key={i} className={`slot${next ? " next" : ""}`} disabled={!next} onClick={() => setPicking({ index: null })} aria-label="Enter a dart by hand">
+              {next ? "+" : ""}
+            </button>
+          );
+        })}
+      </div>
+      {total !== null || visit.bust ? (
+        <div className={`visit-total${visit.bust ? " bust" : ""}${match.darts.length === 0 ? " idle" : ""}`}>
+          <b className="num">{visit.bust ? "BUST" : def.formatTotal(total ?? 0)}</b>
+        </div>
+      ) : null}
+      <div className="actions">
+        <button className="btn" onClick={() => send({ type: "match/undo" })} disabled={match.darts.length === 0 && match.past.length === 0}>
+          <UndoIcon width={20} /> Undo
+        </button>
+        <button className={`btn${match.visitOver ? " primary" : ""}`} onClick={() => send({ type: "match/next" })} disabled={match.ended || match.darts.length === 0}>
+          {solo ? "Done" : "Next"} <NextIcon width={20} />
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="match">
@@ -66,7 +113,14 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
           </div>
         ))}
         <span className="spacer" />
-        {board?.autoscore && <BoardDot status={board.snapshot?.status ?? null} />}
+        {board?.autoscore && snapshot?.boardUrl && (
+          <>
+            <BoardDot status={board.snapshot?.status ?? null} />
+            <button className="btn small ghost" onClick={resetBoard} disabled={resetting} title="Clears what the board thinks is in it, e.g. when it's stuck waiting for darts to come out">
+              {resetting ? "Resetting…" : "Reset board"}
+            </button>
+          </>
+        )}
         {!def.alwaysHeat && (
           <div className="segmented" role="group" aria-label="Board">
             {(["off", "board", "heat"] as const).map((m) => (
@@ -91,52 +145,17 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
 
       <div className={`match-body${boardShown ? "" : " no-board"}${solo ? " solo" : ""}`}>
         <div className="match-main">
+          {!boardShown && visitBar}
           <div className="panels" style={{ "--cols": columns(match.players.length, boardShown) } as CSSProperties}>
             {match.players.map((id) => (
               <PlayerPanel key={id} name={name(id)} color={color(id)} view={def.panel(runs[id], match.playerSettings[id])} active={!match.ended && id === thrower} done={runs[id].done} />
             ))}
           </div>
-
-          <div className="visit card">
-            <span className="who">
-              <span className="swatch" style={{ background: color(thrower) }} />
-              {name(thrower)}
-            </span>
-            <div className="slots">
-              {[0, 1, 2].map((i) => {
-                const dart = match.darts[i];
-                if (dart) {
-                  return (
-                    <button key={i} className={`slot filled${visit.throws[i]?.hit ? " counted" : ""}`} onClick={() => !match.ended && setPicking({ index: i })} aria-label={`Change dart ${i + 1}`}>
-                      {dartLabel(dart)}
-                    </button>
-                  );
-                }
-                const next = i === match.darts.length && canThrow;
-                return (
-                  <button key={i} className={`slot${next ? " next" : ""}`} disabled={!next} onClick={() => setPicking({ index: null })} aria-label="Enter a dart by hand">
-                    {next ? "+" : ""}
-                  </button>
-                );
-              })}
-            </div>
-            <span className={`visit-total num${visit.bust ? " bust" : ""}`}>{visit.bust ? "BUST" : total !== null && match.darts.length > 0 ? def.formatTotal(total) : ""}</span>
-            <div className="actions">
-              <button className="btn" onClick={() => send({ type: "match/undo" })} disabled={match.darts.length === 0 && match.past.length === 0}>
-                <UndoIcon width={20} /> Undo
-              </button>
-              <button className="btn" onClick={() => setPicking({ index: null })} disabled={!canThrow} aria-label="Keypad">
-                <KeypadIcon width={20} />
-              </button>
-              <button className={`btn${match.visitOver ? " primary" : ""}`} onClick={() => send({ type: "match/next" })} disabled={match.ended || match.darts.length === 0}>
-                {solo ? "Done" : "Next"} <NextIcon width={20} />
-              </button>
-            </div>
-          </div>
         </div>
 
         {boardShown && (
           <div className="board-col">
+            {visitBar}
             <Dartboard
               highlight={match.ended ? null : def.target(match.visitStart)}
               heat={heat}

@@ -275,12 +275,18 @@ button {
   height: 24px;
 }
 
+/* Every option as wide as the widest, and the control only as wide as its options. */
 .segmented {
-  display: inline-flex;
-  flex-wrap: wrap;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 4px;
   padding: 4px;
   background: var(--surface-2);
+  max-width: 100%;
+  overflow-x: auto;
+  justify-self: start;
+  align-self: flex-start;
 }
 
 .segmented button {
@@ -290,6 +296,7 @@ button {
   padding: 0 16px;
   font-weight: 600;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .segmented button[aria-pressed="true"] {
@@ -628,19 +635,19 @@ button {
   overflow: auto;
 }
 
+/* The visit on top, the board below: the column is as wide as the board can be tall. */
 .board-col {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
   min-height: 0;
-  height: 100%;
-  aspect-ratio: 1;
-  max-width: 50vw;
+  width: min(50vw, calc(100dvh - 250px));
 }
 
 .board-col svg {
   width: 100%;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
 }
 
 /* A player's panel */
@@ -732,7 +739,9 @@ button {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 0.9;
-  font-size: clamp(44px, 34cqh, 150px);
+  /* As tall as the panel allows, but never wider than it: a condensed digit is about 0.52em. */
+  font-size: min(34cqh, 150px, calc(92cqw / (var(--chars, 3) * 0.52)));
+  white-space: nowrap;
   margin: 4px 0 2px;
 }
 
@@ -795,7 +804,7 @@ button {
 }
 
 .log {
-  margin-top: auto;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
   font-variant-numeric: tabular-nums;
@@ -866,37 +875,49 @@ button {
 /* The visit in progress */
 
 .visit {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "slots total"
+    "actions total";
   align-items: center;
-  gap: 10px;
+  gap: 10px 12px;
   padding: 10px;
   background: var(--surface);
   border: 1px solid var(--line);
-  flex-wrap: wrap;
 }
 
-.visit .who {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  min-width: 0;
+.visit .slots {
+  grid-area: slots;
+}
+
+.visit .visit-total {
+  grid-area: total;
+  align-self: stretch;
+  justify-content: center;
+}
+
+.visit .actions {
+  grid-area: actions;
 }
 
 .slots {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
+/* Big figures with little padding: wide enough for "BULL" and nothing more. */
 .slot {
-  width: 78px;
+  width: 84px;
   height: 64px;
+  padding: 0;
   border: 1px dashed var(--line);
   background: var(--surface-2);
   font-family: var(--font-num);
-  font-size: 28px;
+  font-size: 40px;
   font-weight: 700;
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  line-height: 1;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 }
 
 .slot.filled {
@@ -914,25 +935,43 @@ button {
   font-size: 22px;
 }
 
+/* The visit being thrown is what everyone watches, so its total is the biggest thing in the bar. */
 .visit-total {
-  font-family: var(--font-num);
-  font-weight: 700;
-  font-size: 48px;
-  line-height: 1;
-  min-width: 2.4em;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 4px 18px 6px;
+  background: var(--surface-2);
+  border-right: 6px solid var(--lime);
+  min-width: 4.2em;
+}
+
+.visit-total b {
+  font-size: clamp(56px, 7vw, 96px);
+  line-height: 0.9;
+  color: var(--lime);
+}
+
+.visit-total.idle b {
+  color: var(--muted);
 }
 
 .visit-total.bust {
-  color: var(--red);
-  font-size: 40px;
+  border-color: var(--red);
 }
 
+.visit-total.bust b {
+  color: var(--red);
+  font-size: clamp(44px, 5.5vw, 76px);
+}
+
+/* Undo and Next the same width: as wide as the wider label needs, no wider. */
 .visit .actions {
-  display: flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 8px;
-  margin-left: auto;
+  justify-self: start;
 }
 
 .status-dot {
@@ -1330,34 +1369,53 @@ button {
   border-bottom: 1px solid var(--line);
 }
 
+.toggle-row.sub {
+  padding-left: 22px;
+}
+
+.toggle-row.disabled span {
+  color: var(--muted);
+}
+
+.switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* An iOS-style switch, in the brand's lime. */
 .switch {
-  width: 64px;
-  height: 36px;
-  border: 0;
-  background: var(--surface-3);
   position: relative;
   flex: none;
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  width: 51px;
+  height: 31px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background 200ms ease, box-shadow 200ms ease;
 }
 
 .switch::after {
   content: "";
   position: absolute;
-  top: 6px;
-  left: 10px;
-  width: 22px;
-  height: 24px;
-  background: var(--muted);
-  transition: left 120ms ease;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.15), 0 3px 1px rgb(0 0 0 / 0.06);
+  transition: transform 200ms ease;
 }
 
 .switch[aria-checked="true"] {
   background: var(--lime);
+  box-shadow: none;
 }
 
 .switch[aria-checked="true"]::after {
-  left: 32px;
-  background: var(--lime-ink);
+  transform: translateX(20px);
 }
 
 .button-row {
@@ -1388,12 +1446,22 @@ button {
     overflow: auto;
   }
 
+  /* Stacked, the visit goes first, then the players, then the board. */
   .board-col {
-    max-width: 100%;
-    max-height: 46vh;
-    height: auto;
+    display: contents;
+  }
+
+  .board-col .visit {
+    order: -1;
+  }
+
+  .board-col svg {
     width: 100%;
-    margin: 0 auto;
+    max-height: 60vh;
+  }
+
+  .log-row.blank {
+    display: none;
   }
 
   /* Stacked: everything takes its natural height and the page scrolls. */
@@ -1454,27 +1522,26 @@ button {
   }
 
   .slot {
-    width: 58px;
+    width: 68px;
     height: 54px;
-    font-size: 22px;
+    font-size: 32px;
   }
 
-  .visit-total {
-    font-size: 34px;
+  .visit-total b {
+    font-size: 54px;
   }
 
-  .visit-total.bust {
-    font-size: 22px;
+  .visit-total.bust b {
+    font-size: 40px;
   }
 
-  .visit .actions {
-    width: 100%;
-    margin-left: 0;
+  .visit {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "slots total"
+      "actions total";
   }
 
-  .visit .actions .btn {
-    flex: 1;
-  }
 
   .match-bar .title {
     font-size: 20px;
@@ -1493,14 +1560,6 @@ button {
     padding: 0 10px;
   }
 
-  .visit .actions {
-    flex-wrap: nowrap;
-  }
-
-  .visit .actions .btn {
-    padding: 0 10px;
-    min-width: 0;
-  }
 
   .hero svg {
     width: 60px;
