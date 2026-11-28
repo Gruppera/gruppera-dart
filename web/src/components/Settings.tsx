@@ -3,11 +3,11 @@ import { api } from "../api";
 import { setPref, usePrefs, type Prefs } from "../prefs";
 import { useStore } from "../store";
 
-function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+function Toggle({ label, on, onChange, disabled, sub }: { label: string; on: boolean; onChange: (on: boolean) => void; disabled?: boolean; sub?: boolean }) {
   return (
-    <div className="toggle-row">
+    <div className={`toggle-row${sub ? " sub" : ""}${disabled ? " disabled" : ""}`}>
       <span>{label}</span>
-      <button className="switch" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} />
+      <button className="switch" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />
     </div>
   );
 }
@@ -53,7 +53,8 @@ export function Settings() {
         <section className="card">
           <h2>This device</h2>
           <Toggle label="Sound" on={prefs.sound} onChange={(on) => setPref("sound", on)} />
-          <Toggle label="Commentator" on={prefs.commentary} onChange={(on) => setPref("commentary", on)} />
+          {/* Kept as it was while sound is off, so turning sound back on restores it. */}
+          <Toggle label="Comment each throw" sub disabled={!prefs.sound} on={prefs.commentary} onChange={(on) => setPref("commentary", on)} />
           <label className="field" style={{ marginTop: 16 }}>
             <span>Board during play</span>
             <div className="segmented">

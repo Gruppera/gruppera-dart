@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 export interface Prefs {
   board: "off" | "board" | "heat";
   sound: boolean;
+  /** Call out each dart as it lands. Only applies while `sound` is on, but is kept when sound goes off. */
   commentary: boolean;
   theme: "system" | "dark" | "light";
 }

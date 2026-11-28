@@ -328,6 +328,9 @@ app.put("/api/board", async (c) => {
 app.post("/api/board/:command", async (c) => {
   const command = BOARD_COMMANDS[c.req.param("command")];
   if (!command) return c.json({ error: "Unknown command" }, 400);
+  // A reset empties the board; without this the match would take that for
+  // the darts coming out and end the visit.
+  if (c.req.param("command") === "reset") apply({ type: "board/reset" });
   try {
     await callBoard(...command);
     return c.json({ ok: true });

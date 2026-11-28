@@ -42,10 +42,10 @@ function script(): Record<string, string[]> {
   const plain: Record<string, string> = { b25: "Twenty-five", b50: "Bullseye" };
   for (let n = 1; n <= 20; n++) {
     const w = ONES[n];
-    clips[`s${n}`] = [`${capital(w)}.`, `Single ${w}.`];
+    // Singles are only ever the bare number, so they're one plain take.
+    clips[`s${n}`] = [`${capital(w)}.`];
     clips[`d${n}`] = n === 16 || n === 20 ? [`Double ${w}!`, `[pleased] Lovely, double ${w}.`] : [`Double ${w}.`, `That's double ${w}.`];
     clips[`t${n}`] = n === 20 ? ["[excited] Treble twenty!", "[excited] Oh, treble twenty!", "[excited] Big treble twenty!"] : n >= 17 ? [`[excited] Treble ${w}!`, `[pleased] Lovely, treble ${w}!`] : [`Treble ${w}.`, `Treble ${w}, nice.`];
-    plain[`s${n}`] = `Single ${w}`;
     plain[`d${n}`] = `Double ${w}`;
     plain[`t${n}`] = `Treble ${w}`;
   }

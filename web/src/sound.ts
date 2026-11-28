@@ -26,6 +26,8 @@ export function callKey(seg: Segment): string | null {
   return `${prefix}${seg.number}`;
 }
 
+const isSingleCall = (key: string) => /^s\d+$/.test(key);
+
 type Tone = "hit" | "miss" | "bust" | "win" | "turn" | "advance";
 
 class Caller {
@@ -74,7 +76,7 @@ class Caller {
    */
   private say(key: string, pause = 0, take?: number): boolean {
     const prefs = getPrefs();
-    if (!prefs.sound || !prefs.commentary || !this.context) return false;
+    if (!prefs.sound || !this.context) return false;
     const variants = this.manifest[key];
     if (!variants) return false;
     const buffer = this.clips.get(`${key}-${take ?? 1 + Math.floor(Math.random() * variants)}`) ?? this.clips.get(`${key}-1`);
@@ -93,7 +95,17 @@ class Caller {
     for (const cue of cues) {
       switch (cue.kind) {
         case "dart": {
+          // With each throw's call turned off, a dart is just a tone; totals, busts and wins are still said.
+          if (!getPrefs().commentary) {
+            this.tone(cue.counted ? "hit" : "miss");
+            break;
+          }
           const key = callKey(cue.seg);
+          // A single is only ever the bare number ("Twenty."), winning dart or not.
+          if (key && isSingleCall(key)) {
+            if (!this.say(key, 0, 1)) this.tone(cue.counted ? "hit" : "miss");
+            break;
+          }
           const take = key && (cue.winning ? (ENTHUSIASTIC.has(key) ? key : `${key}-win`) : !cue.counted && ENTHUSIASTIC.has(key) ? `${key}-flat` : key);
           if (!take || !(this.say(take) || (take !== key && key && this.say(key)))) this.tone(cue.counted ? "hit" : "miss");
           break;

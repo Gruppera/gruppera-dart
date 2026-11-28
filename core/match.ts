@@ -63,6 +63,8 @@ export interface AppState {
     seen: number;
     /** Darts from a finished visit are still in the board; nothing scores until it's empty. */
     waitingForClear: boolean;
+    /** The board was reset by hand: its emptying is the reset, not darts being pulled out, so the visit stays. */
+    quietClear?: boolean;
   };
   cues: Cue[];
   /** Goes up whenever `cues` holds something new, so each screen plays them once. */
@@ -92,6 +94,8 @@ export type ServerAction =
   | { type: "match/recorded" }
   | { type: "board/snapshot"; snapshot: BoardSnapshot }
   | { type: "board/lost" }
+  /** Sent just before the server tells the board to reset. */
+  | { type: "board/reset" }
   | { type: "player/deleted"; playerId: string };
 
 export type Action = ClientAction | ServerAction;
@@ -297,6 +301,10 @@ function step(state: AppState, action: Action, env: Env): AppState {
     case "board/autoscore":
       return { ...state, board: { ...state.board, autoscore: action.on, seen: state.board.snapshot?.numThrows ?? 0, waitingForClear: (state.board.snapshot?.numThrows ?? 0) > 0 } };
 
+    case "board/reset":
+      // Whatever the board reports until it's empty is from before the reset.
+      return { ...state, board: { ...state.board, seen: 0, waitingForClear: true, quietClear: true } };
+
     case "board/lost":
       return state.board.snapshot === null ? state : { ...state, board: { ...state.board, snapshot: null } };
 
@@ -472,13 +480,14 @@ function boardSnapshot(state: AppState, snapshot: BoardSnapshot, env: Env): AppS
   const seen = state.board.seen;
   if (!scoring(state) || !state.board.autoscore) {
     // Keep count anyway, so turning scoring on doesn't score darts already in the board.
-    return { ...state, board: { ...board, seen: snapshot.numThrows, waitingForClear: snapshot.numThrows > 0 } };
+    return { ...state, board: { ...board, seen: snapshot.numThrows, waitingForClear: snapshot.numThrows > 0, quietClear: false } };
   }
 
   const takingOut = snapshot.status === "Takeout" || snapshot.status === "Takeout in progress";
   const empty = snapshot.numThrows === 0 && snapshot.status === "Throw";
   if (empty && (state.board.waitingForClear || seen > 0)) {
-    const ready: AppState = { ...state, board: { ...board, seen: 0, waitingForClear: false } };
+    const ready: AppState = { ...state, board: { ...board, seen: 0, waitingForClear: false, quietClear: false } };
+    if (state.board.quietClear) return ready;
     // Pulling the darts out ends the visit, unless a button already did.
     return state.match.darts.length > 0 ? nextVisit(ready as AppState & { match: Match }, env) : ready;
   }
