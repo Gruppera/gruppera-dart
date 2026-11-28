@@ -1,0 +1,13 @@
+services:
+  gruppera-dart:
+    build: .
+    ports:
+      - "8501:3001"
+    environment:
+      BOARD_URL: ${BOARD_URL:-}
+    volumes:
+      - data:/app/data
+    restart: unless-stopped
+
+volumes:
+  data:
