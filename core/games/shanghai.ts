@@ -52,6 +52,7 @@ export const shanghai: GameDefinition<ShanghaiSettings, ShanghaiState, undefined
   playerOptions: [],
   liveOptions: [],
   chips: (s) => [`Rounds 1–${s.rounds}`],
+  startOrder: () => "listed",
   setup: () => undefined,
   start: () => ({ round: 1, score: 0 }),
   adapt: (state) => state,

@@ -104,6 +104,7 @@ export const atc: GameDefinition<AtcSettings, AtcState, number[]> = {
   playerOptions: [],
   liveOptions: [],
   chips: (s) => [ORDER_LABEL[s.order], BED_LABEL[s.bed], `${s.hits} hit${s.hits > 1 ? "s" : ""}`],
+  startOrder: () => "listed",
   // One random order for everyone, so nobody gets an easier run.
   setup: (s) => sequence(s.order),
   start: (_s, order) => ({ order, index: 0, hits: 0, misses: 0 }),

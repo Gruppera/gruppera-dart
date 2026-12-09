@@ -94,6 +94,7 @@ export const practice: GameDefinition<PracticeSettings, PracticeState, undefined
   playerOptions: [],
   liveOptions: [{ key: "variant", label: "Practice", choices: [{ value: "free", label: "Free" }, { value: "random", label: "Random number" }] }],
   chips: () => ["Solo", "Resumes per player"],
+  startOrder: () => "listed",
   setup: () => undefined,
   start: (s) => adapt({ target: null, seed: Math.floor(Math.random() * 2 ** 32) }, s),
   adapt,

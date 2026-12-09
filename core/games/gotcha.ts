@@ -61,6 +61,7 @@ export const gotcha: GameDefinition<GotchaSettings, GotchaState, undefined> = {
   ],
   liveOptions: [],
   chips: (s) => [`Max ${s.rounds} rounds`],
+  startOrder: () => "listed",
   setup: () => undefined,
   start: () => ({ score: 0, visits: 0 }),
   adapt: (state) => state,

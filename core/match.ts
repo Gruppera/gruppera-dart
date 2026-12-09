@@ -4,6 +4,7 @@
  * through `GameDefinition`, and never asks which game is running.
  */
 import { isMiss, type BoardSnapshot, type Segment } from "./board";
+import { finalOrder, startBullOff, throwBullOff, undoBullOff, type BullOff } from "./bulloff";
 import { game, isGameId } from "./games/registry";
 import type { GameDefinition, GameId, Run, Throw, VisitResult } from "./games/types";
 
@@ -43,6 +44,8 @@ export interface Match {
   recorded: boolean;
   /** What undo restores, newest last: everything as it was before each committed visit. */
   past: Array<{ runs: Record<string, Run<unknown>>; turn: number; visitStart: unknown; darts: Segment[] }>;
+  /** Throwing for the bull to decide the order; play starts once it's settled and confirmed. */
+  bullOff?: BullOff | null;
 }
 
 export interface AppState {
@@ -281,11 +284,11 @@ function step(state: AppState, action: Action, env: Env): AppState {
     }
 
     case "match/dart":
-      return scoring(state) ? addDarts(state, [action.seg], env) : state;
+      return scoring(state) ? throwDarts(state, [action.seg], env) : state;
 
     case "match/edit": {
       const match = state.match;
-      if (!match || match.ended || action.index < 0 || action.index >= match.darts.length) return state;
+      if (!match || match.ended || match.bullOff || action.index < 0 || action.index >= match.darts.length) return state;
       const darts = match.darts.map((d, i) => (i === action.index ? stampAim(match, action.seg) : d));
       const resettled = resettle({ ...match, darts });
       return withCues({ ...state, match: resettled }, [dartCue(resettled, action.index)]);
@@ -295,7 +298,8 @@ function step(state: AppState, action: Action, env: Env): AppState {
       return undo(state);
 
     case "match/next": {
-      return scoring(state) ? nextVisit(state, env) : state;
+      if (!scoring(state)) return state;
+      return state.match.bullOff ? endBullOff(state) : nextVisit(state, env);
     }
 
     case "board/autoscore":
@@ -330,9 +334,12 @@ function startMatch(state: AppState, resume: Record<string, Run<unknown>>, env: 
   if (state.match) return state;
   const id = state.lobby.game;
   const def = game(id);
-  const players = lineup(state, id);
-  if (players.length < def.minPlayers || players.length > def.maxPlayers) return state;
+  const listed = lineup(state, id);
+  if (listed.length < def.minPlayers || listed.length > def.maxPlayers) return state;
   const settings = settingsFor(state, id);
+  const order = def.startOrder(settings);
+  const players = order === "random" ? shuffled(listed) : listed;
+  const bullOff = order === "bull" && players.length > 1 ? startBullOff(players) : null;
   const playerSettings = Object.fromEntries(players.map((p) => [p, resolvedSettings(state, id, p)]));
   const ctx = def.setup(settings);
   const runs = Object.fromEntries(
@@ -359,9 +366,42 @@ function startMatch(state: AppState, resume: Record<string, Run<unknown>>, env: 
     endedAt: null,
     recorded: false,
     past: [],
+    bullOff,
   };
   const waiting = (state.board.snapshot?.numThrows ?? 0) > 0;
   return withCues({ ...state, match, board: { ...state.board, seen: state.board.snapshot?.numThrows ?? 0, waitingForClear: waiting } }, targetCue(match));
+}
+
+function shuffled<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Darts go to the bull-off while it runs, otherwise to the visit. */
+function throwDarts(state: AppState & { match: Match }, segs: Segment[], env: Env): AppState {
+  if (!state.match.bullOff) return addDarts(state, segs, env);
+  let bullOff = state.match.bullOff;
+  const cues: Cue[] = [];
+  for (const seg of segs) {
+    const next = throwBullOff(bullOff, seg);
+    if (next === bullOff) break;
+    bullOff = next;
+    cues.push({ kind: "dart", seg, counted: !isMiss(seg), winning: false });
+  }
+  return withCues({ ...state, match: { ...state.match, bullOff } }, cues);
+}
+
+/** Starts play in the order the bull-off settled, closest first. */
+function endBullOff(state: AppState & { match: Match }): AppState {
+  const match = state.match;
+  const order = match.bullOff ? finalOrder(match.bullOff) : null;
+  if (!order) return state;
+  const started: Match = { ...match, players: order, turn: 0, visitStart: match.runs[order[0]].state, bullOff: null };
+  return withCues({ ...state, match: started }, [{ kind: "turn" }, ...targetCue(started)]);
 }
 
 function targetCue(match: Match): Cue[] {
@@ -464,6 +504,7 @@ function nextVisit(state: AppState & { match: Match }, env: Env): AppState {
 function undo(state: AppState): AppState {
   let match = state.match;
   if (!match) return state;
+  if (match.bullOff) return { ...state, match: { ...match, bullOff: undoBullOff(match.bullOff) } };
   if (match.darts.length === 0) {
     const last = match.past[match.past.length - 1];
     if (!last) return state;
@@ -488,6 +529,8 @@ function boardSnapshot(state: AppState, snapshot: BoardSnapshot, env: Env): AppS
   if (empty && (state.board.waitingForClear || seen > 0)) {
     const ready: AppState = { ...state, board: { ...board, seen: 0, waitingForClear: false, quietClear: false } };
     if (state.board.quietClear) return ready;
+    // Pulling the darts out after a settled bull-off starts play; one still undecided waits for more darts.
+    if (state.match.bullOff) return endBullOff(ready as AppState & { match: Match });
     // Pulling the darts out ends the visit, unless a button already did.
     return state.match.darts.length > 0 ? nextVisit(ready as AppState & { match: Match }, env) : ready;
   }
@@ -497,7 +540,7 @@ function boardSnapshot(state: AppState, snapshot: BoardSnapshot, env: Env): AppS
   let next: AppState = { ...state, board };
   if (snapshot.numThrows > seen) {
     const fresh = snapshot.throws.slice(seen, snapshot.numThrows).map((t) => fromBoard(t.segment, t.coords));
-    next = addDarts(next as AppState & { match: Match }, fresh, env);
+    next = throwDarts(next as AppState & { match: Match }, fresh, env);
   }
   return {
     ...next,

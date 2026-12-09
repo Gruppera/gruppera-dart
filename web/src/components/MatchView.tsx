@@ -1,4 +1,6 @@
 import { dartLabel, type Segment } from "@core/board";
+import { bullDistanceMm, finalOrder, lastDart, nextThrower, standings, type BullOff } from "@core/bulloff";
+import { decimal } from "@core/format";
 import type { GameDefinition } from "@core/games/types";
 import { currentPlayer, definition, liveRuns, replayVisit, throwsOf, type Match } from "@core/match";
 import { useState, type CSSProperties } from "react";
@@ -25,6 +27,8 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
   const prefs = usePrefs();
   const def = definition(match);
   const runs = liveRuns(match);
+  const bullOff = match.bullOff ?? null;
+  const bullThrower = bullOff ? nextThrower(bullOff) : null;
   const thrower = currentPlayer(match);
   const settings = match.playerSettings[thrower];
   const visit = replayVisit(match);
@@ -39,7 +43,7 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
   const color = (id: string) => players.get(id)?.color ?? "#818285";
   const heat = mode === "heat" ? def.heat(throwsOf(runs[thrower].visits), settings) : undefined;
   const total = def.visitTotal(match.darts, match.visitStart, settings, match.ctx);
-  const canThrow = !match.ended && !match.visitOver;
+  const canThrow = bullOff ? bullThrower !== null : !match.ended && !match.visitOver;
   const hasDarts = match.players.some((p) => match.runs[p].visits.length > 0) || match.darts.length > 0;
   const board = snapshot?.state.board;
 
@@ -60,7 +64,16 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
   // Above the board when it shows, otherwise on its own row above the players.
   // Solo, it always sits on top of the one player's panel, at its width.
   const visitAbovePlayers = !boardShown || solo;
-  const visitBar = (
+  const visitBar = bullOff ? (
+    <BullOffBar
+      bullOff={bullOff}
+      name={name}
+      color={color}
+      onEnter={() => setPicking({ index: null })}
+      onUndo={() => send({ type: "match/undo" })}
+      onStart={() => send({ type: "match/next" })}
+    />
+  ) : (
     <div className="visit card">
       <div className="slots">
         {[0, 1, 2].map((i) => {
@@ -150,7 +163,7 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
           {visitAbovePlayers && visitBar}
           <div className="panels" style={{ "--cols": columns(match.players.length, boardShown) } as CSSProperties}>
             {match.players.map((id) => (
-              <PlayerPanel key={id} name={name(id)} color={color(id)} view={def.panel(runs[id], match.playerSettings[id])} active={!match.ended && id === thrower} done={runs[id].done} />
+              <PlayerPanel key={id} name={name(id)} color={color(id)} view={def.panel(runs[id], match.playerSettings[id])} active={!match.ended && id === (bullOff ? bullThrower : thrower)} done={runs[id].done} />
             ))}
           </div>
         </div>
@@ -159,9 +172,9 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
           <div className="board-col">
             {!visitAbovePlayers && visitBar}
             <Dartboard
-              highlight={match.ended ? null : def.target(match.visitStart)}
-              heat={heat}
-              darts={match.darts}
+              highlight={bullOff ? 25 : match.ended ? null : def.target(match.visitStart)}
+              heat={bullOff ? undefined : heat}
+              darts={bullOff ? bullOff.round.darts : match.darts}
               onTap={canThrow ? (seg: Segment) => send({ type: "match/dart", seg }) : undefined}
             />
           </div>
@@ -203,6 +216,62 @@ export function MatchView({ match, players }: { match: Match; players: Map<strin
       )}
 
       {match.ended && <WinnerScreen match={match} def={def} name={name} color={color} onExit={exit} />}
+    </div>
+  );
+}
+
+/** Everyone throws one dart at the bull; the closest starts, and ties throw again. */
+function BullOffBar({ bullOff, name, color, onEnter, onUndo, onStart }: {
+  bullOff: BullOff;
+  name: (id: string) => string;
+  color: (id: string) => string;
+  onEnter: () => void;
+  onUndo: () => void;
+  onStart: () => void;
+}) {
+  const next = nextThrower(bullOff);
+  const settled = finalOrder(bullOff) !== null;
+  // A tie is being thrown off once the first round is full, or a later round has begun.
+  const tieBreak = next !== null && (bullOff.past.length > 0 || bullOff.round.darts.length === bullOff.round.throwers.length);
+  const anyThrown = bullOff.round.darts.length > 0 || bullOff.past.length > 0;
+  return (
+    <div className="bulloff card">
+      <div className="bulloff-head">
+        <strong>Throw for bull</strong>
+        <span className="note">
+          {next
+            ? `${name(next)} to throw${tieBreak ? ", tie-break" : ""}`
+            : "Closest starts. Pull the darts out or press Start."}
+        </span>
+      </div>
+      <ol className="bulloff-list">
+        {standings(bullOff).map(({ id, place, tied }) => {
+          const dart = place === null ? null : lastDart(bullOff, id);
+          const mm = dart ? bullDistanceMm(dart) : null;
+          return (
+            <li key={id} className={id === next ? "next" : undefined}>
+              <span className="place num">{place ?? ""}</span>
+              <span className="swatch" style={{ background: color(id) }} />
+              <span className="name">{name(id)}</span>
+              {tied && place !== null && <span className="chip">Tie</span>}
+              <span className="dart num">{dart ? dartLabel(dart) : ""}</span>
+              <span className="distance num">{dart ? (mm === null ? "–" : `${decimal(mm / 10)} cm`) : ""}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="actions">
+        <button className="btn" onClick={onUndo} disabled={!anyThrown}>
+          <UndoIcon width={20} /> Undo
+        </button>
+        {next ? (
+          <button className="btn" onClick={onEnter}>Enter dart</button>
+        ) : (
+          <button className={`btn${settled ? " primary" : ""}`} onClick={onStart} disabled={!settled}>
+            Start <NextIcon width={20} />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

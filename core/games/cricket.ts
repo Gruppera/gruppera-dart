@@ -79,6 +79,7 @@ export const cricket: GameDefinition<CricketSettings, CricketState, undefined> =
   playerOptions: [],
   liveOptions: [],
   chips: (s) => [s.scoring === "standard" ? "Standard" : "No score"],
+  startOrder: () => "listed",
   setup: () => undefined,
   start: () => ({ marks: Object.fromEntries(TARGETS.map((t) => [t, 0])), score: 0 }),
   adapt: (state) => state,

@@ -76,6 +76,9 @@ export interface PanelView {
 
 export type Stats = Record<string, number>;
 
+/** Who throws first: as lined up, shuffled, or decided by throwing for the bull. */
+export type StartOrder = "listed" | "random" | "bull";
+
 /**
  * Everything one game's rules decide. The match engine, the server and the
  * screens are written against this and never ask which game is running, so
@@ -96,6 +99,8 @@ export interface GameDefinition<S = any, P = any, C = any> {
   /** Options that can be switched during play. */
   liveOptions: Option<S>[];
   chips(settings: S): string[];
+  /** How the line-up's order is decided when a match starts. */
+  startOrder(settings: S): StartOrder;
 
   /** Shared, match-wide setup such as a random order. */
   setup(settings: S): C;

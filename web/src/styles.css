@@ -1018,6 +1018,82 @@ button {
   justify-self: start;
 }
 
+/* Throwing for the bull, in place of the visit until the order is settled */
+
+.bulloff {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.bulloff-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bulloff-head strong {
+  font-size: 20px;
+}
+
+.bulloff-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bulloff-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--surface-2);
+  border-left: 4px solid transparent;
+}
+
+.bulloff-list li.next {
+  border-left-color: var(--lime);
+}
+
+.bulloff-list .place {
+  width: 1.2em;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.bulloff-list .name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.bulloff-list .dart {
+  min-width: 3em;
+  text-align: right;
+  font-weight: 700;
+}
+
+.bulloff-list .distance {
+  min-width: 5em;
+  text-align: right;
+  color: var(--lime);
+}
+
+.bulloff .actions {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  justify-self: start;
+  align-self: flex-start;
+}
+
 .status-dot {
   width: 10px;
   height: 10px;

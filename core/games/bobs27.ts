@@ -56,6 +56,7 @@ export const bobs27: GameDefinition<Bobs27Settings, Bobs27State, undefined> = {
   playerOptions: [{ key: "negative", label: "Below zero", choices: options([false, true], (v) => (v ? "Play on" : "Out")) }],
   liveOptions: [],
   chips: (s) => [s.bull ? "D1 → Bull" : "D1 → D20"],
+  startOrder: () => "listed",
   setup: () => undefined,
   start: () => ({ round: 0, score: 27 }),
   adapt: (state) => state,

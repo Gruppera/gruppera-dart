@@ -1,7 +1,7 @@
 import { isDouble, isInnerBull, isTreble, points, type Segment } from "../board";
 import { best, decimal, threeDartAverage, total } from "../format";
 import { options, recentLog, segmentPoints, visitPoints } from "./common";
-import type { GameDefinition, Run, Throw, VisitResult } from "./types";
+import type { GameDefinition, Run, StartOrder, Throw, VisitResult } from "./types";
 
 type Start = 121 | 170 | 301 | 501 | 701 | 901;
 type Out = "straight" | "double" | "master";
@@ -9,6 +9,7 @@ type Out = "straight" | "double" | "master";
 export interface X01Settings {
   start: Start;
   out: Out;
+  order: StartOrder;
 }
 
 export interface X01State {
@@ -16,6 +17,7 @@ export interface X01State {
 }
 
 const OUT_LABEL: Record<Out, string> = { straight: "Straight out", double: "Double out", master: "Master out" };
+const ORDER_LABEL: Record<StartOrder, string> = { listed: "As listed", random: "Random", bull: "Throw for bull" };
 
 function finishes(seg: Segment, out: Out): boolean {
   if (out === "straight") return true;
@@ -71,14 +73,16 @@ export const x01: GameDefinition<X01Settings, X01State, undefined> = {
   icon: "501",
   minPlayers: 1,
   maxPlayers: 8,
-  defaults: { start: 501, out: "double" },
+  defaults: { start: 501, out: "double", order: "listed" },
   options: [
     { key: "start", label: "Starting score", choices: options<Start>([121, 170, 301, 501, 701, 901]) },
     { key: "out", label: "Out", choices: options<Out>(["straight", "double", "master"], (v) => OUT_LABEL[v]) },
+    { key: "order", label: "Who starts", choices: options<StartOrder>(["listed", "random", "bull"], (v) => ORDER_LABEL[v]) },
   ],
   playerOptions: [],
   liveOptions: [],
   chips: (s) => [String(s.start), OUT_LABEL[s.out]],
+  startOrder: (s) => s.order,
   setup: () => undefined,
   start: (s) => ({ left: s.start }),
   adapt: (state) => state,
